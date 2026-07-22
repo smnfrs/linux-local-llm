@@ -1,0 +1,27 @@
+:{$CADDY_PUBLIC_PORT:3002} {
+	bind {$CADDY_BIND_ADDRESS:127.0.0.1}
+
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10MB
+			roll_keep 5
+		}
+		format json
+	}
+
+	# Keep authentication inside Open WebUI. HTTP Basic Auth is intentionally
+	# avoided because it competes with Open WebUI's Bearer-token API calls for
+	# the same Authorization header.
+	#
+	# File uploads are often unnecessary for public sharing windows. Blocking them
+	# at the proxy keeps that surface closed even if an Open WebUI release treats
+	# upload permissions as UI-only. Remove this matcher if your use case needs
+	# browser uploads through the public proxy.
+	@file_upload {
+		method POST
+		path /api/v1/files/*
+	}
+	respond @file_upload 403
+
+	reverse_proxy {$CADDY_UPSTREAM:127.0.0.1:3000}
+}

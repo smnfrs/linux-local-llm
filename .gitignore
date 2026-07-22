@@ -3,6 +3,3 @@
 !.env.example
 
 searxng/
-
-recruiter/.env
-recruiter/credentials.local

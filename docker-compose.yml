@@ -1,6 +1,8 @@
+name: linux-local-llm
+
 services:
   open-webui:
-    image: ${OPEN_WEBUI_IMAGE:-ghcr.io/open-webui/open-webui:main}
+    image: ${OPEN_WEBUI_IMAGE:-ghcr.io/open-webui/open-webui:v0.10.2}
     container_name: ${OPEN_WEBUI_CONTAINER_NAME:-open-webui}
     network_mode: host
     restart: always
@@ -18,7 +20,7 @@ services:
       - open-webui:/app/backend/data
 
   searxng:
-    image: ${SEARXNG_IMAGE:-searxng/searxng}
+    image: ${SEARXNG_IMAGE:-searxng/searxng:2026.7.16-f2432e33d}
     container_name: ${SEARXNG_CONTAINER_NAME:-searxng}
     restart: always
     ports:
@@ -26,5 +28,23 @@ services:
     volumes:
       - ${SEARXNG_CONFIG_DIR:-./searxng}:/etc/searxng
 
+  caddy:
+    profiles:
+      - public-proxy
+    image: ${CADDY_IMAGE:-caddy:2.11.4-alpine}
+    container_name: ${CADDY_CONTAINER_NAME:-open-webui-caddy}
+    network_mode: host
+    restart: always
+    environment:
+      CADDY_PUBLIC_PORT: ${CADDY_PUBLIC_PORT:-3002}
+      CADDY_BIND_ADDRESS: ${CADDY_BIND_ADDRESS:-127.0.0.1}
+      CADDY_UPSTREAM: ${CADDY_UPSTREAM:-127.0.0.1:3000}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-logs:/var/log/caddy
+    depends_on:
+      - open-webui
+
 volumes:
   open-webui:
+  caddy-logs:
